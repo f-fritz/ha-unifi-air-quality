@@ -1,0 +1,18 @@
+{
+  "entity": {
+    "sensor": {
+      "nox_index": {
+        "default": "mdi:molecule"
+      },
+      "tvoc": {
+        "default": "mdi:molecule"
+      },
+      "vape": {
+        "default": "mdi:smoke"
+      },
+      "voc_index": {
+        "default": "mdi:molecule"
+      }
+    }
+  }
+}

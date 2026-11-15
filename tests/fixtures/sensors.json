@@ -1,0 +1,330 @@
+[
+  {
+    "mac": "AABBCCDDEEFF",
+    "host": "192.168.1.50",
+    "connectionHost": "192.168.1.1",
+    "type": "UP-AirQuality",
+    "sysid": "0xaea6",
+    "name": "UP Air Quality",
+    "upSince": 1794742234513,
+    "uptime": 567,
+    "lastSeen": 1794742801513,
+    "connectedSince": 1794742244059,
+    "state": "CONNECTED",
+    "lastDisconnect": null,
+    "hardwareRevision": null,
+    "firmwareVersion": "1.0.16",
+    "previousFirmwareVersion": "1.0.12",
+    "previousFirmwareUrl": "https://fw-download.ubnt.com/data/UP-AirQuality/3706-ESP32-1.0.12-f0fc1197-0dda-430e-b184-ae0d80dc2c00.bin",
+    "latestFirmwareVersion": "1.0.16",
+    "latestFirmwareSizeBytes": 1245172,
+    "firmwareBuild": "b62cd2.260714.1601",
+    "isUpdating": false,
+    "isDownloadingFW": false,
+    "isReverting": false,
+    "fwUpdateState": "upToDate",
+    "isAdopting": false,
+    "isRestoring": false,
+    "isAdopted": true,
+    "isAdoptedByOther": false,
+    "isProvisioned": false,
+    "isRebooting": false,
+    "isSshEnabled": false,
+    "canAdopt": false,
+    "isAttemptingToConnect": false,
+    "uplinkDevice": {
+      "name": "USW-24-PoE",
+      "mac": "00:11:22:33:44:55",
+      "uri": "/network/default/devices/properties/00:11:22:33:44:55"
+    },
+    "supportFileName": null,
+    "supportFileCreatedAt": null,
+    "supportFileState": null,
+    "guid": "00000000-0000-0000-0000-000000000001",
+    "anonymousDeviceId": "00000000-0000-0000-0000-000000000002",
+    "isBlockedByArmMode": false,
+    "isMotionDetected": false,
+    "mountType": "none",
+    "leakDetectedAt": null,
+    "externalLeakDetectedAt": null,
+    "tamperingDetectedAt": null,
+    "isOpened": null,
+    "openStatusChangedAt": null,
+    "alarmTriggeredAt": null,
+    "smokeAlarmTriggeredAt": null,
+    "coAlarmTriggeredAt": null,
+    "glassBreakTriggeredAt": null,
+    "motionDetectedAt": null,
+    "alarmSilencedAt": null,
+    "troubleSilencedAt": null,
+    "isTestModeActive": false,
+    "testModeExpiresAt": null,
+    "scheduleMode": "always",
+    "armProfileIds": null,
+    "hasCustomSensitivityWhenArmed": false,
+    "wiredConnectionState": {
+      "phyRate": "100"
+    },
+    "wifiConnectionState": {
+      "channel": null,
+      "frequency": null,
+      "phyRate": null,
+      "txRate": null,
+      "signalQuality": null,
+      "ssid": null,
+      "bssid": null,
+      "apName": "USW-24-PoE",
+      "experience": null,
+      "signalStrength": null,
+      "connectivity": null
+    },
+    "smokeStatus": {
+      "enabled": false,
+      "ready": false,
+      "testing": false,
+      "alarmSilenced": false,
+      "smokeAlarm": false,
+      "coAlarm": false,
+      "troubleHushed": false,
+      "batteryLow": false,
+      "cleanSmokeSensor": false,
+      "smokeSensorFault": false,
+      "coSensorFault": false,
+      "endOfLife": false,
+      "smokeValue": 0,
+      "coValue": 0,
+      "batteryVoltage": 0,
+      "wasMounted": false
+    },
+    "micSoundLevel": null,
+    "stats": {
+      "light": {
+        "value": null,
+        "status": "unknown"
+      },
+      "humidity": {
+        "value": null,
+        "status": "unknown"
+      },
+      "temperature": {
+        "value": null,
+        "status": "unknown"
+      }
+    },
+    "airQuality": {
+      "aqi": {
+        "value": 2,
+        "status": "neutral"
+      },
+      "vape": {
+        "value": 0,
+        "status": "safe"
+      },
+      "tvoc": {
+        "value": 5.8,
+        "status": "neutral"
+      },
+      "pm1p0": {
+        "value": 0.3,
+        "status": "neutral"
+      },
+      "pm2p5": {
+        "value": 0.4,
+        "status": "neutral"
+      },
+      "pm4p0": {
+        "value": 0.4,
+        "status": "neutral"
+      },
+      "pm10p0": {
+        "value": 0.5,
+        "status": "neutral"
+      },
+      "humidity": {
+        "value": 46.02,
+        "status": "neutral"
+      },
+      "temperature": {
+        "value": 23.02,
+        "status": "neutral"
+      },
+      "voc": {
+        "value": 102,
+        "status": "neutral"
+      },
+      "nox": {
+        "value": 1,
+        "status": "neutral"
+      },
+      "co2": {
+        "value": 624,
+        "status": "neutral"
+      }
+    },
+    "alarmSettings": {
+      "isEnabled": false
+    },
+    "lightSettings": {
+      "isEnabled": false,
+      "lowThreshold": null,
+      "highThreshold": null,
+      "margin": 10
+    },
+    "motionSettings": {
+      "isEnabled": false,
+      "sensitivity": 100,
+      "sensitivityWhenArmed": 50
+    },
+    "glassBreakSettings": {
+      "isEnabled": false,
+      "sensitivity": 25,
+      "sensitivityWhenArmed": 50
+    },
+    "temperatureSettings": {
+      "isEnabled": false,
+      "lowThreshold": null,
+      "highThreshold": null,
+      "margin": 0.1
+    },
+    "humiditySettings": {
+      "isEnabled": false,
+      "lowThreshold": null,
+      "highThreshold": null,
+      "margin": 1
+    },
+    "ledSettings": {
+      "isEnabled": true,
+      "activityFeedback": true
+    },
+    "leakSettings": {
+      "isInternalEnabled": true,
+      "isExternalEnabled": false
+    },
+    "airQualitySettings": {
+      "readingInterval": 15,
+      "alertInterval": null,
+      "ringLedMetric": 0,
+      "ringLedBrightness": 50,
+      "nightModeEnabled": true,
+      "nightModeStartTime": "22:00",
+      "nightModeEndTime": "06:00",
+      "nightModeBrightness": 10,
+      "aqiSettings": {
+        "isEnabled": true,
+        "lowThreshold": null,
+        "highThreshold": null
+      },
+      "vapeSensitivitySettings": {
+        "isEnabled": true,
+        "sensitivity": 50
+      },
+      "tvocSettings": {
+        "isEnabled": true,
+        "lowThreshold": null,
+        "highThreshold": null
+      },
+      "pm1p0Settings": {
+        "isEnabled": true,
+        "lowThreshold": null,
+        "highThreshold": null
+      },
+      "pm2p5Settings": {
+        "isEnabled": true,
+        "lowThreshold": null,
+        "highThreshold": null
+      },
+      "pm4p0Settings": {
+        "isEnabled": true,
+        "lowThreshold": null,
+        "highThreshold": null
+      },
+      "pm10p0Settings": {
+        "isEnabled": true,
+        "lowThreshold": null,
+        "highThreshold": null
+      },
+      "humiditySettings": {
+        "isEnabled": true,
+        "lowThreshold": null,
+        "highThreshold": null
+      },
+      "temperatureSettings": {
+        "isEnabled": true,
+        "lowThreshold": null,
+        "highThreshold": null
+      },
+      "vocSettings": {
+        "isEnabled": true,
+        "lowThreshold": null,
+        "highThreshold": null
+      },
+      "noxSettings": {
+        "isEnabled": true,
+        "lowThreshold": null,
+        "highThreshold": null
+      },
+      "co2Settings": {
+        "isEnabled": true,
+        "lowThreshold": null,
+        "highThreshold": null
+      },
+      "vapeSettings": {
+        "isEnabled": true,
+        "lowThreshold": 0,
+        "highThreshold": 50
+      }
+    },
+    "sensorWidget": {
+      "isEnabled": false,
+      "enabledMetrics": null
+    },
+    "camera": null,
+    "wirelessConnectionState": {
+      "functionButtonPressedAt": null,
+      "signalState": {
+        "signalQuality": null,
+        "signalStrength": null,
+        "signalNoiseRatio": null
+      },
+      "batteryStatus": {
+        "percentage": null,
+        "isLow": false
+      },
+      "bridge": null,
+      "bridgeCandidates": []
+    },
+    "wirelessConnectionSettings": {
+      "updateInterval": 300,
+      "supportedLoraSpreadingFactors": [],
+      "loraSpreadingFactor": null,
+      "chosenBridge": null
+    },
+    "id": "000000000000000000000001",
+    "nvrMac": "112233445566",
+    "displayName": "UP Air Quality",
+    "globalAlarmManagerScopeNames": [
+      "scope_all_devices",
+      "scope_all_vape_sensors",
+      "scope_all_extreme_values_sensors"
+    ],
+    "minFirmwareVersion": "1.0.0",
+    "releaseNotePath": "up-airquality",
+    "isConnected": true,
+    "platform": "esp32-d0wd",
+    "marketName": "UP Air Quality",
+    "connectionType": "ucp4",
+    "batteryStatus": {
+      "percentage": null,
+      "isLow": false,
+      "modelKey": "sensorBatteryStatus"
+    },
+    "bluetoothConnectionState": null,
+    "bridgeCandidates": [],
+    "functionButtonPressedAt": null,
+    "chosenBridge": null,
+    "updateInterval": 300,
+    "featureFlags": {},
+    "canSilenceTrouble": true,
+    "modelKey": "sensor"
+  }
+]

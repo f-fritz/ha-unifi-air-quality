@@ -1,0 +1,12 @@
+{
+  "domain": "unifi_air_quality",
+  "name": "UniFi Protect Air Quality",
+  "codeowners": ["@f-fritz"],
+  "config_flow": true,
+  "documentation": "https://github.com/f-fritz/ff-ha-unifi_air_quality",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/f-fritz/ff-ha-unifi_air_quality/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

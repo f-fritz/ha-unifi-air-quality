@@ -1,0 +1,5 @@
+{
+  "name": "UniFi Protect Air Quality",
+  "homeassistant": "2026.10.0",
+  "render_readme": true
+}

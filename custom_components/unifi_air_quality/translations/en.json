@@ -1,0 +1,62 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This console is already configured.",
+      "no_devices_found": "No UP-AirQuality sensor was found on this console.",
+      "reauth_successful": "Re-authentication was successful."
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the console.",
+      "invalid_auth": "Invalid username or password.",
+      "unknown": "Unexpected error."
+    },
+    "step": {
+      "reauth_confirm": {
+        "data": {
+          "password": "Password",
+          "username": "Username"
+        },
+        "description": "The credentials for {host} are no longer valid.",
+        "title": "Re-authenticate"
+      },
+      "user": {
+        "data": {
+          "host": "Host",
+          "password": "Password",
+          "username": "Username",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "host": "Hostname or IP address of the UniFi OS console running Protect.",
+          "password": "Password of the local user.",
+          "username": "A local UniFi OS user; a view-only Protect role is enough.",
+          "verify_ssl": "Leave off unless the console has a trusted certificate."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "nox_index": {
+        "name": "NOx index"
+      },
+      "tvoc": {
+        "name": "TVOC"
+      },
+      "vape": {
+        "name": "Vape"
+      },
+      "voc_index": {
+        "name": "VOC index"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Error communicating with the console: {error}"
+    },
+    "invalid_auth": {
+      "message": "The console rejected the credentials."
+    }
+  }
+}
