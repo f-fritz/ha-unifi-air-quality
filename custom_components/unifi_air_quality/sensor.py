@@ -25,7 +25,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import AirQualitySensor, Reading
 from .const import AIR_QUALITY_MODEL, DOMAIN, MANUFACTURER
-from .coordinator import UnifiAirQualityConfigEntry, UnifiAirQualityCoordinator
+from .coordinator import AirQualityCoordinator, UnifiAirQualityConfigEntry
 
 PARALLEL_UPDATES = 0
 
@@ -133,7 +133,7 @@ def _should_create(sensor: AirQualitySensor, metric: str) -> bool:
 
 
 class UnifiAirQualitySensorEntity(
-    CoordinatorEntity[UnifiAirQualityCoordinator], SensorEntity
+    CoordinatorEntity[AirQualityCoordinator], SensorEntity
 ):
     """One air quality metric of a UP-AirQuality sensor."""
 
@@ -141,7 +141,7 @@ class UnifiAirQualitySensorEntity(
 
     def __init__(
         self,
-        coordinator: UnifiAirQualityCoordinator,
+        coordinator: AirQualityCoordinator,
         mac: str,
         description: SensorEntityDescription,
     ) -> None:
@@ -180,9 +180,11 @@ class UnifiAirQualitySensorEntity(
 
     @property
     def extra_state_attributes(self) -> dict[str, str | None] | None:
-        """Return the Protect status for the reading."""
+        """Return the Protect status for the reading (not in direct mode)."""
         reading = self._reading
-        return {"status": reading.status} if reading else None
+        if reading is None or reading.status is None:
+            return None
+        return {"status": reading.status}
 
     @property
     def _reading(self) -> Reading | None:

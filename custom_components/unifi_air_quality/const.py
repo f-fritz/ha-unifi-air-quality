@@ -13,3 +13,20 @@ SCAN_INTERVAL = timedelta(seconds=60)
 
 AIR_QUALITY_MODEL = "UP-AirQuality"
 MANUFACTURER = "Ubiquiti"
+
+# Config entry data. Entries without CONF_CONNECTION_TYPE use the console.
+CONF_CONNECTION_TYPE = "connection_type"
+CONNECTION_CONSOLE = "console"
+CONNECTION_DIRECT = "direct"
+
+# Direct mode (no Protect): Home Assistant adopts the sensor itself.
+CONF_ADOPTED = "adopted"
+CONF_CONSOLE_HOST = "console_host"
+CONF_FIRMWARE_VERSION = "firmware_version"
+CONF_TOKEN = "token"
+
+# A sensor still adopted to Home Assistant reconnects within seconds. Report
+# it as not connected (a repair issue) once it has been away this long.
+NOT_CONNECTED_GRACE_PERIOD = timedelta(seconds=90)
+# How often to check the connection and whether Home Assistant's IP changed.
+CONNECTION_CHECK_INTERVAL = timedelta(minutes=5)

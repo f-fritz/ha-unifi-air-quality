@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .api import UnifiAirQualityClient
-from .const import DEFAULT_VERIFY_SSL
+from .const import CONF_CONNECTION_TYPE, CONNECTION_DIRECT, DEFAULT_VERIFY_SSL
 from .coordinator import UnifiAirQualityConfigEntry, UnifiAirQualityCoordinator
 
 PLATFORMS: list[Platform] = [Platform.SENSOR]
@@ -39,21 +39,52 @@ def create_client(
     )
 
 
+def is_direct(entry: UnifiAirQualityConfigEntry) -> bool:
+    """Return whether the entry reads a sensor without Protect."""
+    return entry.data.get(CONF_CONNECTION_TYPE) == CONNECTION_DIRECT
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: UnifiAirQualityConfigEntry
 ) -> bool:
     """Set up UniFi Protect Air Quality from a config entry."""
-    coordinator = UnifiAirQualityCoordinator(
-        hass, entry, create_client(hass, dict(entry.data))
-    )
-    await coordinator.async_config_entry_first_refresh()
-    entry.runtime_data = coordinator
+    if is_direct(entry):
+        await _async_setup_direct(hass, entry)
+    else:
+        coordinator = UnifiAirQualityCoordinator(
+            hass, entry, create_client(hass, dict(entry.data))
+        )
+        await coordinator.async_config_entry_first_refresh()
+        entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def _async_setup_direct(
+    hass: HomeAssistant, entry: UnifiAirQualityConfigEntry
+) -> None:
+    # Imported here so console-only setups don't load the listener code.
+    from .direct_coordinator import (
+        DirectCoordinator,
+        async_acquire_server,
+        create_sensor_client,
+    )
+
+    server = await async_acquire_server(hass)
+    coordinator = DirectCoordinator(
+        hass, entry, server, create_sensor_client(hass, dict(entry.data))
+    )
+    entry.runtime_data = coordinator
+    coordinator.async_start()
 
 
 async def async_unload_entry(
     hass: HomeAssistant, entry: UnifiAirQualityConfigEntry
 ) -> bool:
     """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded and is_direct(entry):
+        from .direct_coordinator import async_release_server
+
+        await async_release_server(hass)
+    return unloaded

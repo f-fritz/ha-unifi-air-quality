@@ -21,12 +21,26 @@ from .conftest import ENTRY_DATA, HOST, LOGIN_URL, NVR_UNIQUE_ID, SENSORS_URL
 pytestmark = pytest.mark.usefixtures("mock_setup_entry")
 
 
-@pytest.mark.usefixtures("mock_console")
-async def test_user_flow(hass: HomeAssistant) -> None:
-    """Test a successful user flow."""
+async def _console_flow(hass: HomeAssistant, data: dict | None = None) -> dict:
+    """Start a flow, pick the console option, and submit ``data`` if given."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["console", "direct"]
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "console"}
+    )
+    assert result["step_id"] == "console"
+    if data is None:
+        return result
+    return await hass.config_entries.flow.async_configure(result["flow_id"], data)
+
+
+@pytest.mark.usefixtures("mock_console")
+async def test_user_flow(hass: HomeAssistant) -> None:
+    """Test a successful user flow."""
+    result = await _console_flow(hass)
     assert result["type"] is FlowResultType.FORM
 
     result = await hass.config_entries.flow.async_configure(
@@ -55,9 +69,7 @@ async def test_user_flow_errors_then_recover(
 ) -> None:
     """Test login errors are shown and the flow can recover."""
     aioclient_mock.post(LOGIN_URL, **login_kwargs)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}, data=ENTRY_DATA
-    )
+    result = await _console_flow(hass, ENTRY_DATA)
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": error}
 
@@ -89,9 +101,7 @@ async def test_user_flow_sensor_errors(
     """Test sensor endpoint failures map to form errors."""
     aioclient_mock.post(LOGIN_URL, json={})
     aioclient_mock.get(SENSORS_URL, **sensors_kwargs)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}, data=ENTRY_DATA
-    )
+    result = await _console_flow(hass, ENTRY_DATA)
     assert result["errors"] == {"base": error}
 
 
@@ -101,9 +111,7 @@ async def test_user_flow_unknown_error(hass: HomeAssistant) -> None:
         "custom_components.unifi_air_quality.api.UnifiAirQualityClient.get_air_quality_sensors",
         side_effect=RuntimeError,
     ):
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": SOURCE_USER}, data=ENTRY_DATA
-        )
+        result = await _console_flow(hass, ENTRY_DATA)
     assert result["errors"] == {"base": "unknown"}
 
 
@@ -115,9 +123,7 @@ async def test_user_flow_no_devices(
     aioclient_mock.get(
         SENSORS_URL, json=[{"id": "1", "mac": "001122334455", "type": "UFP-SENSE"}]
     )
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}, data=ENTRY_DATA
-    )
+    result = await _console_flow(hass, ENTRY_DATA)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "no_devices_found"
 
@@ -129,9 +135,7 @@ async def test_user_flow_unique_id_falls_back_to_host(
     del sensors_payload[0]["nvrMac"]
     aioclient_mock.post(LOGIN_URL, json={})
     aioclient_mock.get(SENSORS_URL, json=sensors_payload)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}, data=ENTRY_DATA
-    )
+    result = await _console_flow(hass, ENTRY_DATA)
     assert result["result"].unique_id == HOST
 
 
@@ -141,9 +145,7 @@ async def test_user_flow_already_configured(
 ) -> None:
     """Test the same console can't be added twice."""
     config_entry.add_to_hass(hass)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}, data=ENTRY_DATA
-    )
+    result = await _console_flow(hass, ENTRY_DATA)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
 

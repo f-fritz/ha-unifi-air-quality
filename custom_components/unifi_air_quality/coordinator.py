@@ -10,7 +10,9 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .api import AirQualitySensor, CannotConnect, InvalidAuth, UnifiAirQualityClient
 from .const import DOMAIN, LOGGER, SCAN_INTERVAL
 
-type UnifiAirQualityConfigEntry = ConfigEntry[UnifiAirQualityCoordinator]
+# Both the console (polling) and the direct (push) coordinator provide this.
+type AirQualityCoordinator = DataUpdateCoordinator[dict[str, AirQualitySensor]]
+type UnifiAirQualityConfigEntry = ConfigEntry[AirQualityCoordinator]
 
 
 class UnifiAirQualityCoordinator(DataUpdateCoordinator[dict[str, AirQualitySensor]]):

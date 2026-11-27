@@ -1,25 +1,21 @@
 {
   "config": {
     "abort": {
-      "already_configured": "This console is already configured.",
+      "already_configured": "This console or sensor is already configured.",
       "no_devices_found": "No UP-AirQuality sensor was found on this console.",
-      "reauth_successful": "Re-authentication was successful."
+      "reauth_successful": "Re-authentication was successful.",
+      "managed_by_console": "This sensor is connected to a UniFi Protect console that is already set up here. Use that entry, or remove the sensor from Protect first.",
+      "not_supported": "The device is a {model}, not a UP-AirQuality sensor."
     },
     "error": {
       "cannot_connect": "Failed to connect to the console.",
       "invalid_auth": "Invalid username or password.",
-      "unknown": "Unexpected error."
+      "unknown": "Unexpected error.",
+      "sensor_cannot_connect": "Failed to connect to the sensor on port 8080.",
+      "sensor_invalid_auth": "The sensor rejected the login. If it was adopted by a UniFi console before, factory-reset it (hold the button for 5–10 seconds) and try again."
     },
     "step": {
-      "reauth_confirm": {
-        "data": {
-          "password": "Password",
-          "username": "Username"
-        },
-        "description": "The credentials for {host} are no longer valid.",
-        "title": "Re-authenticate"
-      },
-      "user": {
+      "console": {
         "data": {
           "host": "Host",
           "password": "Password",
@@ -31,6 +27,47 @@
           "password": "Password of the local user.",
           "username": "A local UniFi OS user; a view-only Protect role is enough.",
           "verify_ssl": "Leave off unless the console has a trusted certificate."
+        },
+        "title": "UniFi console",
+        "description": "Read the sensors from a UniFi OS console running UniFi Protect."
+      },
+      "direct": {
+        "title": "Sensor without UniFi Protect",
+        "description": "Home Assistant adopts the sensor and acts as its console. A sensor reports to one console at a time, so this removes it from UniFi Protect.",
+        "data": {
+          "host": "Host",
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "IP address of the UP-AirQuality sensor. Give it a fixed address (DHCP reservation).",
+          "username": "Sensor login; ubnt on a new or factory-reset sensor.",
+          "password": "Sensor login; ubnt on a new or factory-reset sensor."
+        }
+      },
+      "direct_confirm": {
+        "title": "Adopt the sensor",
+        "description": "Found the UP-AirQuality sensor {mac} at {host} (firmware {firmware_version}).\n\nAfter adoption the sensor connects to Home Assistant on TCP port 7442 and sends a reading every 15 seconds. To give it back to UniFi Protect later, factory-reset it.",
+        "data": {
+          "console_host": "Home Assistant address"
+        },
+        "data_description": {
+          "console_host": "IP address of Home Assistant that the sensor can reach. Port 7442 must be open to it."
+        }
+      },
+      "reauth_confirm": {
+        "data": {
+          "password": "Password",
+          "username": "Username"
+        },
+        "description": "The credentials for {host} are no longer valid.",
+        "title": "Re-authenticate"
+      },
+      "user": {
+        "title": "How are your sensors connected?",
+        "menu_options": {
+          "console": "Via a UniFi console with Protect",
+          "direct": "Directly, without UniFi Protect"
         }
       }
     }
@@ -57,6 +94,30 @@
     },
     "invalid_auth": {
       "message": "The console rejected the credentials."
+    },
+    "listener_failed": {
+      "message": "Could not listen for sensors on port {port}: {error}"
+    }
+  },
+  "issues": {
+    "sensor_not_connected": {
+      "title": "{name} is not connected",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Adopt {name} again",
+            "description": "The sensor at {host} has not connected to Home Assistant for a while.\n\nIf it is offline, check its PoE connection; it reconnects by itself. If it was factory-reset and should report to Home Assistant again, submit to adopt it.\n\nIf you are moving it to UniFi Protect, don't adopt it: disable or delete this integration entry instead."
+          }
+        },
+        "error": {
+          "sensor_cannot_connect": "Failed to connect to the sensor on port 8080.",
+          "sensor_invalid_auth": "The sensor rejected the login. It is probably adopted by a UniFi console; factory-reset it first.",
+          "wrong_device": "The device at this address is a different sensor."
+        },
+        "abort": {
+          "entry_not_loaded": "The integration entry for this sensor is not loaded."
+        }
+      }
     }
   }
 }

@@ -67,18 +67,36 @@ A second mode for sites with no Protect console is in progress on the
 its console. The sensor has no API that returns readings; after adoption it
 connects to Home Assistant on TCP 7442 and pushes a reading every 15 seconds.
 
-Not usable from Home Assistant yet. Status:
+Status: works in tests, not yet tried on real hardware from Home Assistant.
 
 - [x] Protocol, sensor HTTPS client and console listener
   (`custom_components/unifi_air_quality/direct/`), with tests based on a
   capture from a sensor on firmware 1.0.12
-- [ ] Push coordinator and the second setup path in the config flow
-- [ ] Re-adoption when the sensor does not connect, docs
+- [x] Setup option *Directly, without UniFi Protect*, a push coordinator and
+  one shared listener on TCP 7442
+- [x] A sensor that stays disconnected gets a repair issue with a button to
+  adopt it again. Home Assistant re-adopts on its own only when its own IP
+  address changed
+- [ ] Test on real hardware, docs for Docker setups (publish port 7442)
+
+Setup: **Add integration → UniFi Protect Air Quality → Directly, without
+UniFi Protect**. Enter the sensor's IP address (give it a DHCP reservation)
+and keep the default login `ubnt`/`ubnt` for a new or factory-reset sensor.
+Then confirm the Home Assistant address the sensor should connect to. Entities
+appear with the first reading, about 15 seconds later, and are unavailable
+while the sensor is offline or warming up after a reboot (about 50 seconds).
 
 Same entities as the Protect mode, minus the `status` attribute, which is a
 Protect rating. A sensor reports to one console at a time: adopting it in this
-mode removes it from Protect, and a factory reset (hold the button 5–10 s)
-returns it.
+mode removes it from Protect.
+
+**Moving a sensor back to UniFi Protect:** first disable or delete its entry
+in Home Assistant (Settings → Devices & services → UniFi Protect Air Quality →
+⋮ on the sensor's entry). Disabling a single entity is not enough. Then
+factory-reset the sensor (hold the button 5–10 s) and adopt it in Protect.
+
+Firmware updates need Protect: adopt the sensor there, update, and move it
+back. Direct mode has only been tested with firmware 1.0.12.
 
 The protocol is undocumented. This work relies on the reverse-engineering
 notes in
