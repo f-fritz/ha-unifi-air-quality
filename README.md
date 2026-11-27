@@ -80,6 +80,20 @@ Same entities as the Protect mode, minus the `status` attribute, which is a
 Protect rating. A sensor reports to one console at a time: adopting it in this
 mode removes it from Protect.
 
+Two more entities in this mode, under the device's configuration:
+
+- **Ring LED brightness** (0–100 %, slider). The sensor doesn't report its
+  settings, so the value starts as unknown and shows what was last set from
+  Home Assistant. Home Assistant sends it again each time the sensor connects,
+  for example after a reboot. Changing it needs the sensor to be connected.
+  Tested on firmware 1.0.19. That firmware answers with an error code (-61)
+  although the brightness changes, so the error code is only logged at debug
+  level.
+- **Adopt again** (button). It points the sensor back at Home Assistant, for
+  example after you tried it with another console such as the probe script.
+  It works only while the sensor still accepts the default login, so a sensor
+  adopted by UniFi Protect must be factory-reset first.
+
 **Moving a sensor back to UniFi Protect:** first disable or delete its entry
 in Home Assistant (Settings → Devices & services → UniFi Protect Air Quality →
 ⋮ on the sensor's entry). Disabling a single entity is not enough. Then
