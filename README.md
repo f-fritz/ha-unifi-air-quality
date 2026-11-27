@@ -67,8 +67,7 @@ and acts as its console. The sensor has no API that returns readings; after
 adoption it connects to Home Assistant on TCP 7442 and pushes a reading every
 15 seconds.
 
-Tested on a real sensor with firmware 1.0.12 and 1.0.19. Still on the
-`feat/direct-mode` branch.
+Tested on a real sensor with firmware 1.0.12 and 1.0.19.
 
 Setup: **Add integration → UniFi Protect Air Quality → Directly, without
 UniFi Protect**. Enter the sensor's IP address (give it a DHCP reservation)
