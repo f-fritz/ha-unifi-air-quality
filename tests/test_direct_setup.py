@@ -14,14 +14,17 @@ import aiohttp
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.const import (
+    ATTR_ENTITY_ID,
     CONF_HOST,
     CONF_MAC,
     CONF_PASSWORD,
     CONF_USERNAME,
     STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -38,6 +41,7 @@ from custom_components.unifi_air_quality.const import (
     CONF_CONNECTION_TYPE,
     CONF_CONSOLE_HOST,
     CONF_FIRMWARE_VERSION,
+    CONF_RING_LED_BRIGHTNESS,
     CONF_TOKEN,
     CONNECTION_CHECK_INTERVAL,
     CONNECTION_DIRECT,
@@ -320,7 +324,11 @@ async def test_readings_end_to_end(
     assert "status" not in co2.attributes
     assert hass.states.get("sensor.up_air_quality_eeff_vape").state == "0.0"
     entries = er.async_entries_for_config_entry(entity_registry, direct_entry.entry_id)
-    assert len(entries) == 12
+    assert len([e for e in entries if e.domain == "sensor"]) == 12
+    assert {e.entity_id for e in entries if e.domain != "sensor"} == {
+        "button.up_air_quality_eeff_adopt_again",
+        "number.up_air_quality_eeff_ring_led_brightness",
+    }
     assert {e.unique_id for e in entries} >= {"aa:bb:cc:dd:ee:ff_co2"}
 
     await ws.send_bytes(encode_message(*READING_2))
@@ -605,3 +613,107 @@ async def test_listener_port_in_use_retries(
         await hass.config_entries.async_setup(direct_entry.entry_id)
     assert direct_entry.state is ConfigEntryState.SETUP_RETRY
     assert DATA_SERVER not in hass.data
+
+
+# --------------------------------------------------------------------------
+# Settings and actions
+# --------------------------------------------------------------------------
+
+BRIGHTNESS = "number.up_air_quality_eeff_ring_led_brightness"
+READOPT = "button.up_air_quality_eeff_adopt_again"
+
+
+async def _answer_set_config(ws: aiohttp.ClientWebSocketResponse) -> dict:
+    """Play the sensor: answer a setConfig as firmware 1.0.19 does."""
+    request = decode_message(await ws.receive_bytes(timeout=5))
+    assert request.action == "setConfig"
+    head = {
+        "timestamp": 1,
+        "id": request.id,
+        "type": "response",
+        "errorCode": -61,
+        "error": " [195]",
+    }
+    await ws.send_bytes(encode_message(head, {}))
+    return request.body
+
+
+@pytest.mark.usefixtures("socket_enabled", "free_port", "mock_sensor_api")
+async def test_ring_led_brightness(
+    hass: HomeAssistant,
+    direct_entry: MockConfigEntry,
+    sensor_ws: aiohttp.ClientSession,
+) -> None:
+    """The slider sends setConfig, and the value is sent again on reconnect."""
+    direct_entry.add_to_hass(hass)
+    with patch.object(direct_coordinator, "SETTINGS_DELAY", 0):
+        await hass.config_entries.async_setup(direct_entry.entry_id)
+        assert hass.states.get(BRIGHTNESS).state == STATE_UNAVAILABLE
+        coordinator = direct_entry.runtime_data
+        with pytest.raises(HomeAssistantError) as err:
+            await coordinator.async_set_ring_led_brightness(10)
+        assert err.value.translation_key == "sensor_not_connected"
+
+        ws = await _connect(hass, sensor_ws)
+        await _wait(hass, lambda: hass.states.get(BRIGHTNESS).state == STATE_UNKNOWN)
+        state = hass.states.get(BRIGHTNESS)
+        assert state.attributes["min"] == 0
+        assert state.attributes["max"] == 100
+        assert state.attributes["mode"] == "slider"
+
+        call = hass.async_create_task(
+            hass.services.async_call(
+                "number",
+                "set_value",
+                {ATTR_ENTITY_ID: BRIGHTNESS, "value": 10},
+                blocking=True,
+            )
+        )
+        # Answered with an error code but applied, as on real hardware.
+        assert await _answer_set_config(ws) == {"ringLedBrightness": 10}
+        await call
+        assert hass.states.get(BRIGHTNESS).state == "10"
+        assert direct_entry.data[CONF_RING_LED_BRIGHTNESS] == 10
+        await ws.close()
+
+        # A reconnecting sensor gets the brightness kept in Home Assistant.
+        ws = await _connect(hass, sensor_ws)
+        assert await _answer_set_config(ws) == {"ringLedBrightness": 10}
+        await ws.close()
+    await hass.config_entries.async_unload(direct_entry.entry_id)
+
+
+@pytest.mark.usefixtures("socket_enabled", "free_port")
+async def test_readopt_button(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    direct_entry: MockConfigEntry,
+) -> None:
+    """The button adopts the sensor again and reports failures."""
+    aioclient_mock.post(INFO_URL, json=INFO)
+    aioclient_mock.post(ADOPT_URL, json={})
+    direct_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(direct_entry.entry_id)
+    # Usable while the sensor is away, which is when it is needed.
+    assert hass.states.get(READOPT).state == STATE_UNKNOWN
+
+    with patch(SOURCE_IP, return_value=HA_HOST):
+        await hass.services.async_call(
+            "button", "press", {ATTR_ENTITY_ID: READOPT}, blocking=True
+        )
+    calls = _adopt_calls(aioclient_mock)
+    assert len(calls) == 1
+    assert calls[0][2]["hosts"] == [f"{HA_HOST}:7442"]
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(INFO_URL, status=401)
+    with (
+        patch(SOURCE_IP, return_value=HA_HOST),
+        pytest.raises(HomeAssistantError) as err,
+    ):
+        await hass.services.async_call(
+            "button", "press", {ATTR_ENTITY_ID: READOPT}, blocking=True
+        )
+    assert err.value.translation_key == "readopt_sensor_invalid_auth"
+    assert _adopt_calls(aioclient_mock) == []
+    await hass.config_entries.async_unload(direct_entry.entry_id)

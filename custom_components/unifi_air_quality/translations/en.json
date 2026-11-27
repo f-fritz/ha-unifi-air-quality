@@ -73,6 +73,16 @@
     }
   },
   "entity": {
+    "button": {
+      "readopt": {
+        "name": "Adopt again"
+      }
+    },
+    "number": {
+      "ring_led_brightness": {
+        "name": "Ring LED brightness"
+      }
+    },
     "sensor": {
       "nox_index": {
         "name": "NOx index"
@@ -97,6 +107,21 @@
     },
     "listener_failed": {
       "message": "Could not listen for sensors on port {port}: {error}"
+    },
+    "sensor_not_connected": {
+      "message": "The sensor is not connected to Home Assistant."
+    },
+    "sensor_no_response": {
+      "message": "The sensor did not respond."
+    },
+    "readopt_sensor_cannot_connect": {
+      "message": "Failed to connect to the sensor at {host} on port 8080."
+    },
+    "readopt_sensor_invalid_auth": {
+      "message": "The sensor at {host} rejected the login. It is probably adopted by a UniFi console; factory-reset it first."
+    },
+    "readopt_wrong_device": {
+      "message": "The device at {host} is a different sensor."
     }
   },
   "issues": {

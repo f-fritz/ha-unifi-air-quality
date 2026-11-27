@@ -23,6 +23,7 @@ CONNECTION_DIRECT = "direct"
 CONF_ADOPTED = "adopted"
 CONF_CONSOLE_HOST = "console_host"
 CONF_FIRMWARE_VERSION = "firmware_version"
+CONF_RING_LED_BRIGHTNESS = "ring_led_brightness"
 CONF_TOKEN = "token"
 
 # A sensor still adopted to Home Assistant reconnects within seconds. Report

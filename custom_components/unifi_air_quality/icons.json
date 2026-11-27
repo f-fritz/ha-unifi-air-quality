@@ -1,5 +1,15 @@
 {
   "entity": {
+    "button": {
+      "readopt": {
+        "default": "mdi:link-variant"
+      }
+    },
+    "number": {
+      "ring_led_brightness": {
+        "default": "mdi:brightness-6"
+      }
+    },
     "sensor": {
       "nox_index": {
         "default": "mdi:molecule"

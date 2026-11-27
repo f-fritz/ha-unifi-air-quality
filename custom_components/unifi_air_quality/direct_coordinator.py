@@ -10,7 +10,7 @@ from pathlib import Path
 from homeassistant.components import network
 from homeassistant.const import CONF_HOST, CONF_MAC, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
@@ -24,6 +24,7 @@ from .const import (
     CONF_ADOPTED,
     CONF_CONSOLE_HOST,
     CONF_FIRMWARE_VERSION,
+    CONF_RING_LED_BRIGHTNESS,
     CONF_TOKEN,
     CONNECTION_CHECK_INTERVAL,
     DOMAIN,
@@ -32,13 +33,17 @@ from .const import (
 )
 from .coordinator import UnifiAirQualityConfigEntry
 from .direct.client import CONSOLE_PORT, SensorClient, normalize_mac
-from .direct.server import ConsoleServer, SensorConnection
+from .direct.protocol import SET_CONFIG
+from .direct.server import ConsoleServer, SensorConnection, SensorNotConnected
 from .direct.tls import create_server_ssl_context, ensure_certificate
 
 # Where the listener binds: all interfaces, on the port given to the sensor.
 # Tests patch these to 127.0.0.1 and 0.
 LISTEN_HOST: str | None = None
 LISTEN_PORT = CONSOLE_PORT
+# After the sensor connects, wait this long before sending it its settings:
+# it asks for the time first. Tests patch this to 0.
+SETTINGS_DELAY = 5.0
 
 
 @dataclass
@@ -129,6 +134,7 @@ class DirectCoordinator(DataUpdateCoordinator[dict[str, AirQualitySensor]]):
         self._server = server
         self._client = client
         self._auth_warned = False
+        self._settings_task: asyncio.Task[None] | None = None
         self._sensor = AirQualitySensor(
             id=self.mac,
             mac=self.mac,
@@ -142,6 +148,68 @@ class DirectCoordinator(DataUpdateCoordinator[dict[str, AirQualitySensor]]):
     async def _async_update_data(self) -> dict[str, AirQualitySensor]:
         # Data is pushed; a manual refresh just returns the current state.
         return {self.mac: self._sensor}
+
+    @property
+    def ring_led_brightness(self) -> int | None:
+        """Return the ring LED brightness last set from Home Assistant.
+
+        The sensor doesn't report its settings, so this is None until one is
+        set here.
+        """
+        value = self.config_entry.data.get(CONF_RING_LED_BRIGHTNESS)
+        return value if isinstance(value, int) else None
+
+    async def async_set_ring_led_brightness(self, value: int) -> None:
+        """Set the ring LED brightness (0-100) and keep it for reconnects."""
+        await self._async_set_config({"ringLedBrightness": value})
+        self._update_entry(**{CONF_RING_LED_BRIGHTNESS: value})
+        self.async_update_listeners()
+
+    async def _async_set_config(self, config: dict[str, object]) -> None:
+        try:
+            response = await self._server.send_request(self.mac, SET_CONFIG, config)
+        except SensorNotConnected as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="sensor_not_connected"
+            ) from err
+        except TimeoutError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="sensor_no_response"
+            ) from err
+        if response.error_code is not None:
+            # Seen with error code -61 on firmware 1.0.19 although the
+            # setting was applied, so it isn't treated as a failure.
+            LOGGER.debug(
+                "Sensor %s answered %s %s with error %s %r",
+                self.mac,
+                SET_CONFIG,
+                config,
+                response.error_code,
+                response.head.get("error"),
+            )
+
+    async def _async_apply_settings(self) -> None:
+        """Send the settings kept in Home Assistant to a sensor that connected."""
+        await asyncio.sleep(SETTINGS_DELAY)
+        if (brightness := self.ring_led_brightness) is None:
+            return
+        try:
+            await self._async_set_config({"ringLedBrightness": brightness})
+        except HomeAssistantError as err:
+            LOGGER.debug("Could not send settings to sensor %s: %s", self.mac, err)
+
+    def _cancel_settings_task(self) -> None:
+        if self._settings_task is not None:
+            self._settings_task.cancel()
+            self._settings_task = None
+
+    async def async_readopt(self) -> str | None:
+        """Adopt the sensor again, to Home Assistant's current address.
+
+        Return None on success, else the translation key of the error.
+        """
+        await self._async_console_host_changed()
+        return await self.async_adopt()
 
     @property
     def issue_id(self) -> str:
@@ -173,6 +241,7 @@ class DirectCoordinator(DataUpdateCoordinator[dict[str, AirQualitySensor]]):
         entry.async_on_unload(
             lambda: ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
         )
+        entry.async_on_unload(self._cancel_settings_task)
         if not entry.data.get(CONF_ADOPTED):
             entry.async_create_background_task(
                 self.hass, self.async_adopt(), f"{DOMAIN} adopt {self.mac}"
@@ -281,6 +350,13 @@ class DirectCoordinator(DataUpdateCoordinator[dict[str, AirQualitySensor]]):
             self._update_entry(**changes)
         ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
         self._publish(is_connected=True, readings={})
+        # The sensor may have rebooted or been reset, and Home Assistant
+        # can't read its settings: send the ones kept here.
+        self._cancel_settings_task()
+        if self.ring_led_brightness is not None:
+            self._settings_task = self.config_entry.async_create_background_task(
+                self.hass, self._async_apply_settings(), f"{DOMAIN} settings {self.mac}"
+            )
 
     @callback
     def on_reading(self, values: dict[str, float], timestamp: int | None) -> None:
@@ -294,6 +370,7 @@ class DirectCoordinator(DataUpdateCoordinator[dict[str, AirQualitySensor]]):
     def on_disconnected(self) -> None:
         """Handle the connection closing."""
         self._disconnected_since = dt_util.utcnow()
+        self._cancel_settings_task()
         self._publish(is_connected=False, readings={})
 
     def _publish(self, **changes: object) -> None:

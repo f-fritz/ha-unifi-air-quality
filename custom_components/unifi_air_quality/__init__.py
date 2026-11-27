@@ -18,6 +18,8 @@ from .const import CONF_CONNECTION_TYPE, CONNECTION_DIRECT, DEFAULT_VERIFY_SSL
 from .coordinator import UnifiAirQualityConfigEntry, UnifiAirQualityCoordinator
 
 PLATFORMS: list[Platform] = [Platform.SENSOR]
+# Settings and re-adoption need Home Assistant to be the sensor's console.
+DIRECT_PLATFORMS: list[Platform] = [Platform.BUTTON, Platform.NUMBER, Platform.SENSOR]
 
 
 def create_client(
@@ -56,8 +58,12 @@ async def async_setup_entry(
         )
         await coordinator.async_config_entry_first_refresh()
         entry.runtime_data = coordinator
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await hass.config_entries.async_forward_entry_setups(entry, _platforms(entry))
     return True
+
+
+def _platforms(entry: UnifiAirQualityConfigEntry) -> list[Platform]:
+    return DIRECT_PLATFORMS if is_direct(entry) else PLATFORMS
 
 
 async def _async_setup_direct(
@@ -82,7 +88,9 @@ async def async_unload_entry(
     hass: HomeAssistant, entry: UnifiAirQualityConfigEntry
 ) -> bool:
     """Unload a config entry."""
-    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(
+        entry, _platforms(entry)
+    )
     if unloaded and is_direct(entry):
         from .direct_coordinator import async_release_server
 

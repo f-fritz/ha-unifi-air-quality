@@ -15,17 +15,13 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import (
-    CONNECTION_NETWORK_MAC,
-    DeviceInfo,
-    format_mac,
-)
+from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import AirQualitySensor, Reading
-from .const import AIR_QUALITY_MODEL, DOMAIN, MANUFACTURER
 from .coordinator import AirQualityCoordinator, UnifiAirQualityConfigEntry
+from .entity import sensor_device_info
 
 PARALLEL_UPDATES = 0
 
@@ -149,17 +145,8 @@ class UnifiAirQualitySensorEntity(
         super().__init__(coordinator)
         self.entity_description = description
         self._mac = mac
-        formatted_mac = format_mac(mac)
-        self._attr_unique_id = f"{formatted_mac}_{description.key}"
-        sensor = coordinator.data[mac]
-        self._attr_device_info = DeviceInfo(
-            connections={(CONNECTION_NETWORK_MAC, formatted_mac)},
-            identifiers={(DOMAIN, formatted_mac)},
-            manufacturer=MANUFACTURER,
-            model=AIR_QUALITY_MODEL,
-            name=sensor.name,
-            sw_version=sensor.firmware_version,
-        )
+        self._attr_unique_id = f"{format_mac(mac)}_{description.key}"
+        self._attr_device_info = sensor_device_info(coordinator.data[mac])
 
     @property
     def available(self) -> bool:
