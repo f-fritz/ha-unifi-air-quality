@@ -11,6 +11,9 @@ Things seen on real hardware (firmware 1.0.12 and 1.0.19) that this handles:
 * A sensor that loses power leaves a half-open connection. Connections that
   are silent for ``idle_timeout`` are closed, and a new connection from the
   same MAC replaces the old one.
+
+``send_request`` sends a request to a connected sensor, such as ``setConfig``,
+and waits for the response with the same id.
 """
 
 from __future__ import annotations
@@ -21,7 +24,7 @@ from dataclasses import dataclass
 import logging
 import ssl
 import time
-from typing import Protocol
+from typing import Any, Protocol
 
 from aiohttp import WSCloseCode, WSMsgType, web
 
@@ -31,6 +34,7 @@ from .protocol import (
     READING_EVENT,
     Message,
     ProtocolError,
+    build_request,
     decode_message,
     parse_reading,
     respond_to_request,
@@ -40,6 +44,11 @@ _LOGGER = logging.getLogger(__name__)
 
 SUBPROTOCOL = "ucp4"
 DEFAULT_IDLE_TIMEOUT = 60.0
+DEFAULT_REQUEST_TIMEOUT = 10.0
+
+
+class SensorNotConnected(Exception):
+    """The sensor has no open connection."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +114,8 @@ class ConsoleServer:
         self._listeners: dict[str, SensorListener] = {}
         self._sockets: dict[str, web.WebSocketResponse] = {}
         self._tasks: set[asyncio.Task[None]] = set()
+        # Requests awaiting a response, per sensor MAC and request id.
+        self._pending: dict[str, dict[str, asyncio.Future[Message]]] = {}
         self._runner: web.AppRunner | None = None
         self._site: web.TCPSite | None = None
 
@@ -153,6 +164,37 @@ class ConsoleServer:
         """Return whether ``mac`` has an open connection."""
         return normalize_mac(mac) in self._sockets
 
+    async def send_request(
+        self,
+        mac: str,
+        action: str,
+        body: Any,
+        *,
+        timeout: float = DEFAULT_REQUEST_TIMEOUT,
+    ) -> Message:
+        """Send a request to a connected sensor and return its response.
+
+        Raise ``SensorNotConnected`` if the sensor is not connected or the
+        connection closes before the response, ``TimeoutError`` if no
+        response arrives within ``timeout``.
+        """
+        mac = normalize_mac(mac)
+        if (ws := self._sockets.get(mac)) is None or ws.closed:
+            raise SensorNotConnected(mac)
+        request_id, data = build_request(action, body, int(time.time() * 1000))
+        future: asyncio.Future[Message] = asyncio.get_running_loop().create_future()
+        pending = self._pending.setdefault(mac, {})
+        pending[request_id] = future
+        try:
+            try:
+                await ws.send_bytes(data)
+            except (ConnectionError, RuntimeError) as err:
+                raise SensorNotConnected(mac) from err
+            async with asyncio.timeout(timeout):
+                return await future
+        finally:
+            pending.pop(request_id, None)
+
     def _close_later(self, ws: web.WebSocketResponse, reason: bytes) -> None:
         task = asyncio.get_running_loop().create_task(
             ws.close(code=WSCloseCode.GOING_AWAY, message=reason)  # type: ignore[arg-type]
@@ -192,6 +234,7 @@ class ConsoleServer:
         finally:
             if self._sockets.get(mac) is ws:
                 del self._sockets[mac]
+                self._fail_pending(mac)
                 self._notify(mac, "on_disconnected")
             if not ws.closed:
                 await ws.close()
@@ -225,6 +268,12 @@ class ConsoleServer:
     ) -> None:
         if message.type == "request":
             await ws.send_bytes(respond_to_request(message, int(time.time() * 1000)))
+        elif message.type == "response":
+            future = self._pending.get(mac, {}).get(message.id or "")
+            if future is not None and not future.done():
+                future.set_result(message)
+            else:
+                _LOGGER.debug("Sensor %s sent an unexpected response %s", mac, message)
         elif message.action == READING_EVENT:
             timestamp = message.head.get("timestamp")
             self._notify(
@@ -237,6 +286,12 @@ class ConsoleServer:
             _LOGGER.debug(
                 "Sensor %s sent unhandled %s %r", mac, message.type, message.action
             )
+
+    def _fail_pending(self, mac: str) -> None:
+        # Requests went out on the connection that just closed: no response.
+        for future in self._pending.pop(mac, {}).values():
+            if not future.done():
+                future.set_exception(SensorNotConnected(mac))
 
     def _notify(self, mac: str, method: str, *args: object) -> None:
         if (listener := self._listeners.get(mac)) is None:

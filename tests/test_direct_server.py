@@ -18,6 +18,7 @@ from custom_components.unifi_air_quality.direct.protocol import (
 from custom_components.unifi_air_quality.direct.server import (
     ConsoleServer,
     SensorConnection,
+    SensorNotConnected,
 )
 from custom_components.unifi_air_quality.direct.tls import (
     create_server_ssl_context,
@@ -268,3 +269,60 @@ async def test_listener_errors_are_contained(
     await listener.wait_for(3)
     assert listener.kinds() == ["connected", "reading", "reading"]
     await ws.close()
+
+
+async def _answer_next_request(
+    ws: aiohttp.ClientWebSocketResponse, head_extra: dict | None = None
+):
+    """Play the sensor: answer the next request, without ``action`` as seen."""
+    request = decode_message(await ws.receive_bytes(timeout=5))
+    head = {"timestamp": 1, "id": request.id, "type": "response", **(head_extra or {})}
+    await ws.send_bytes(encode_message(head, {}))
+    return request
+
+
+async def test_send_request(server: ConsoleServer, http: aiohttp.ClientSession) -> None:
+    """A request reaches the sensor and its response is returned by id."""
+    listener = Recorder()
+    server.register(MAC, listener)
+    ws = await _connect(http, server)
+    await listener.wait_for(1)
+
+    send = asyncio.create_task(
+        server.send_request(MAC, "setConfig", {"ringLedBrightness": 10})
+    )
+    request = await _answer_next_request(ws, {"errorCode": -61, "error": " [195]"})
+    assert request.type == "request"
+    assert request.action == "setConfig"
+    assert request.body == {"ringLedBrightness": 10}
+    response = await send
+    assert response.id == request.id
+    assert response.error_code == -61
+
+    send = asyncio.create_task(server.send_request(MAC, "setConfig", {}))
+    await _answer_next_request(ws)
+    assert (await send).error_code is None
+    await ws.close()
+
+
+async def test_send_request_failures(
+    server: ConsoleServer, http: aiohttp.ClientSession
+) -> None:
+    """Not connected, no response, and a connection closing all fail."""
+    with pytest.raises(SensorNotConnected):
+        await server.send_request(MAC, "setConfig", {})
+
+    listener = Recorder()
+    server.register(MAC, listener)
+    ws = await _connect(http, server)
+    await listener.wait_for(1)
+
+    with pytest.raises(TimeoutError):
+        await server.send_request(MAC, "setConfig", {}, timeout=0.05)
+    await ws.receive_bytes(timeout=5)  # the unanswered request
+
+    send = asyncio.create_task(server.send_request(MAC, "setConfig", {}))
+    await ws.receive_bytes(timeout=5)
+    await ws.close()
+    with pytest.raises(SensorNotConnected):
+        await send

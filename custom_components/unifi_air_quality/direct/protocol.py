@@ -14,6 +14,11 @@ Heads look like ``{"timestamp": ms, "id": uuid, "type": "request" | "response"
 | "event", "action": ...}``; events carry ``name`` instead of ``action``. The
 sensor's ``timestamp`` is in ms since boot on firmware 1.0.12 and since the
 epoch on 1.0.19.
+
+The console can send requests too. The sensor answers with the request's
+``id``, sometimes without ``action``, and may add ``errorCode`` and ``error``
+to the head. On firmware 1.0.19, ``setConfig {"ringLedBrightness": 10}``
+changed the brightness but was answered with ``errorCode -61``.
 """
 
 from __future__ import annotations
@@ -22,6 +27,7 @@ from dataclasses import dataclass
 import json
 import struct
 from typing import Any
+import uuid
 import zlib
 
 FRAME_HEAD = 1
@@ -32,6 +38,7 @@ MAX_MESSAGE_BYTES = 1 << 20
 
 TIME_SYNC = "timeSync"
 READING_EVENT = "readingEvent"
+SET_CONFIG = "setConfig"
 
 _HEADER = struct.Struct(">BBBBI")
 
@@ -61,6 +68,12 @@ class Message:
     def id(self) -> str | None:
         """Return the message id, echoed in responses."""
         return self.head.get("id")
+
+    @property
+    def error_code(self) -> int | None:
+        """Return the ``errorCode`` of a response, if any."""
+        code = self.head.get("errorCode")
+        return code if isinstance(code, int) and not isinstance(code, bool) else None
 
 
 def encode_frame(frame_type: int, payload: Any, *, deflate: bool = False) -> bytes:
@@ -137,6 +150,18 @@ def build_response(request: Message, body: Any, now_ms: int) -> bytes:
         "action": request.action,
     }
     return encode_message(head, body)
+
+
+def build_request(action: str, body: Any, now_ms: int) -> tuple[str, bytes]:
+    """Encode a request to the sensor; return its id and the message."""
+    request_id = str(uuid.uuid4())
+    head = {
+        "timestamp": now_ms,
+        "id": request_id,
+        "type": "request",
+        "action": action,
+    }
+    return request_id, encode_message(head, body)
 
 
 def respond_to_request(request: Message, now_ms: int) -> bytes:
