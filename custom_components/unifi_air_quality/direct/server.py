@@ -4,7 +4,7 @@ After ``/api/adopt`` the sensor opens ``wss://<console>:7442/`` with the
 ``ucp4`` subprotocol and identifies itself in ``x-*`` headers. It asks for a
 ``timeSync`` first and then sends a ``readingEvent`` every 15 seconds.
 
-Things seen on real hardware (firmware 1.0.12) that this handles:
+Things seen on real hardware (firmware 1.0.12 and 1.0.19) that this handles:
 
 * After a power cycle the sensor reconnects without its ``x-token``, so
   connections are matched on ``x-ident`` (the MAC), not on the token.
@@ -75,8 +75,12 @@ class SensorListener(Protocol):
     def on_connected(self, connection: SensorConnection) -> None:
         """Handle the sensor connecting."""
 
-    def on_reading(self, values: dict[str, float], uptime_ms: int | None) -> None:
-        """Handle a reading."""
+    def on_reading(self, values: dict[str, float], timestamp: int | None) -> None:
+        """Handle a reading.
+
+        ``timestamp`` is the sensor's clock in ms: since boot on firmware
+        1.0.12, since the epoch on 1.0.19. Use the time of receipt instead.
+        """
 
     def on_disconnected(self) -> None:
         """Handle the sensor's connection closing."""
@@ -222,12 +226,12 @@ class ConsoleServer:
         if message.type == "request":
             await ws.send_bytes(respond_to_request(message, int(time.time() * 1000)))
         elif message.action == READING_EVENT:
-            uptime = message.head.get("timestamp")
+            timestamp = message.head.get("timestamp")
             self._notify(
                 mac,
                 "on_reading",
                 parse_reading(message.body),
-                uptime if isinstance(uptime, int) else None,
+                timestamp if isinstance(timestamp, int) else None,
             )
         else:
             _LOGGER.debug(

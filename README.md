@@ -60,24 +60,15 @@ The entities belong to their own device, not to the device that
 `unifiprotect` creates for the same sensor. Home Assistant's device registry
 keeps devices separate per integration.
 
-## Without UniFi Protect (in development)
+## Without UniFi Protect
 
-A second mode for sites with no Protect console is in progress on the
-`feat/direct-mode` branch. Home Assistant adopts the sensor itself and acts as
-its console. The sensor has no API that returns readings; after adoption it
-connects to Home Assistant on TCP 7442 and pushes a reading every 15 seconds.
+For sites without a Protect console. Home Assistant adopts the sensor itself
+and acts as its console. The sensor has no API that returns readings; after
+adoption it connects to Home Assistant on TCP 7442 and pushes a reading every
+15 seconds.
 
-Status: works in tests, not yet tried on real hardware from Home Assistant.
-
-- [x] Protocol, sensor HTTPS client and console listener
-  (`custom_components/unifi_air_quality/direct/`), with tests based on a
-  capture from a sensor on firmware 1.0.12
-- [x] Setup option *Directly, without UniFi Protect*, a push coordinator and
-  one shared listener on TCP 7442
-- [x] A sensor that stays disconnected gets a repair issue with a button to
-  adopt it again. Home Assistant re-adopts on its own only when its own IP
-  address changed
-- [ ] Test on real hardware, docs for Docker setups (publish port 7442)
+Tested on a real sensor with firmware 1.0.12 and 1.0.19. Still on the
+`feat/direct-mode` branch.
 
 Setup: **Add integration → UniFi Protect Air Quality → Directly, without
 UniFi Protect**. Enter the sensor's IP address (give it a DHCP reservation)
@@ -95,8 +86,24 @@ in Home Assistant (Settings → Devices & services → UniFi Protect Air Quality
 ⋮ on the sensor's entry). Disabling a single entity is not enough. Then
 factory-reset the sensor (hold the button 5–10 s) and adopt it in Protect.
 
+If the sensor doesn't connect for a while (offline, or factory-reset), Home
+Assistant shows a repair issue with a button to adopt it again. It re-adopts
+on its own only when Home Assistant's own IP address changed, so a sensor
+you reset to move elsewhere is not taken back.
+
+**Network:** the sensor must reach Home Assistant on TCP 7442. Home Assistant
+OS and installs with host networking need nothing else. In Docker without host
+networking, publish the port (`-p 7442:7442`) and enter the Docker host's IP
+as the Home Assistant address during setup.
+
+**Security:** the sensor keeps the default login `ubnt`/`ubnt` after adoption,
+and the listener accepts any client that claims a configured sensor's MAC.
+Keep the sensors on a trusted network or VLAN.
+
 Firmware updates need Protect: adopt the sensor there, update, and move it
-back. Direct mode has only been tested with firmware 1.0.12.
+back. The update survives the factory reset. In our test a sensor on 1.0.12
+reported vape around 66 next to a Protect sensor on 1.0.16 reporting 0; after
+updating it to 1.0.19 both matched. Update if you can.
 
 The protocol is undocumented. This work relies on the reverse-engineering
 notes in

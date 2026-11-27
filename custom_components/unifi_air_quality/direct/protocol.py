@@ -12,7 +12,8 @@ frame. Each frame is an 8-byte header and a payload:
 
 Heads look like ``{"timestamp": ms, "id": uuid, "type": "request" | "response"
 | "event", "action": ...}``; events carry ``name`` instead of ``action``. The
-sensor's ``timestamp`` is milliseconds since it booted, not wall-clock time.
+sensor's ``timestamp`` is in ms since boot on firmware 1.0.12 and since the
+epoch on 1.0.19.
 """
 
 from __future__ import annotations

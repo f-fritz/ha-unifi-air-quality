@@ -283,7 +283,7 @@ class DirectCoordinator(DataUpdateCoordinator[dict[str, AirQualitySensor]]):
         self._publish(is_connected=True, readings={})
 
     @callback
-    def on_reading(self, values: dict[str, float], uptime_ms: int | None) -> None:
+    def on_reading(self, values: dict[str, float], timestamp: int | None) -> None:
         """Handle a reading."""
         self._publish(
             is_connected=True,

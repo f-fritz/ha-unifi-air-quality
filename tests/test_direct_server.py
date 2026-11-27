@@ -57,9 +57,9 @@ class Recorder:
         """Record a connection."""
         self._add(("connected", connection))
 
-    def on_reading(self, values: dict[str, float], uptime_ms: int | None) -> None:
+    def on_reading(self, values: dict[str, float], timestamp: int | None) -> None:
         """Record a reading."""
-        self._add(("reading", values, uptime_ms))
+        self._add(("reading", values, timestamp))
 
     def on_disconnected(self) -> None:
         """Record a disconnect."""
@@ -256,7 +256,7 @@ async def test_listener_errors_are_contained(
     """An exception in a listener does not drop the connection."""
 
     class Broken(Recorder):
-        def on_reading(self, values: dict[str, float], uptime_ms: int | None) -> None:
+        def on_reading(self, values: dict[str, float], timestamp: int | None) -> None:
             self._add(("reading",))
             raise RuntimeError("boom")
 
