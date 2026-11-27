@@ -60,6 +60,35 @@ The entities belong to their own device, not to the device that
 `unifiprotect` creates for the same sensor. Home Assistant's device registry
 keeps devices separate per integration.
 
+## Without UniFi Protect (in development)
+
+A second mode for sites with no Protect console is in progress on the
+`feat/direct-mode` branch. Home Assistant adopts the sensor itself and acts as
+its console. The sensor has no API that returns readings; after adoption it
+connects to Home Assistant on TCP 7442 and pushes a reading every 15 seconds.
+
+Not usable from Home Assistant yet. Status:
+
+- [x] Protocol, sensor HTTPS client and console listener
+  (`custom_components/unifi_air_quality/direct/`), with tests based on a
+  capture from a sensor on firmware 1.0.12
+- [ ] Push coordinator and the second setup path in the config flow
+- [ ] Re-adoption when the sensor does not connect, docs
+
+Same entities as the Protect mode, minus the `status` attribute, which is a
+Protect rating. A sensor reports to one console at a time: adopting it in this
+mode removes it from Protect, and a factory reset (hold the button 5–10 s)
+returns it.
+
+The protocol is undocumented. This work relies on the reverse-engineering
+notes in
+[ToasteezStudio/up-airquality](https://github.com/ToasteezStudio/up-airquality)
+([`docs/PROTOCOL.md`](https://github.com/ToasteezStudio/up-airquality/blob/main/docs/PROTOCOL.md))
+and [RAR/up-air-teardown](https://github.com/RAR/up-air-teardown). It was then
+checked against real hardware with a separate probe script. No code from those
+projects is used; ToasteezStudio/up-airquality is under the PolyForm
+Noncommercial licence.
+
 ## Development
 
 ```bash

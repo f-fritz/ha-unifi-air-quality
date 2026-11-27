@@ -1,0 +1,95 @@
+{
+  "_comment": "Scrubbed capture from a UP-AirQuality on firmware 1.0.12 (probe repo).",
+  "info": {
+    "type": "UP-AirQuality",
+    "version": "UPAQ.esp32.v1.0.12.0.f93255.260605.1107",
+    "sysid": "aea6",
+    "mac": "AABBCCDDEEFF",
+    "uptime": 203,
+    "featureFlags": {
+      "hasLedStatus": true
+    }
+  },
+  "headers_first_adoption": {
+    "User-Agent": "ESP32 Websocket Client",
+    "sec-websocket-protocol": "ucp4",
+    "x-adopted": "false",
+    "x-sysid": "aea6",
+    "x-type": "UP-AirQuality",
+    "x-ident": "AABBCCDDEEFF",
+    "x-ip": "192.168.1.50",
+    "x-region": "EU",
+    "x-token": "11111111-2222-3333-4444-555555555555",
+    "x-mode": "0",
+    "x-guid": "00000000-0000-0000-0000-000000000001"
+  },
+  "headers_after_reboot": {
+    "User-Agent": "ESP32 Websocket Client",
+    "sec-websocket-protocol": "ucp4",
+    "x-adopted": "true",
+    "x-sysid": "aea6",
+    "x-type": "UP-AirQuality",
+    "x-ident": "AABBCCDDEEFF",
+    "x-ip": "192.168.1.50",
+    "x-region": "EU",
+    "x-mode": "0",
+    "x-guid": "00000000-0000-0000-0000-000000000001"
+  },
+  "messages": [
+    {
+      "head": {
+        "timestamp": 103586,
+        "id": "00000000-0000-0000-0000-0000000000a1",
+        "type": "request",
+        "action": "timeSync"
+      },
+      "body": {
+        "t0": 103585
+      }
+    },
+    {
+      "head": {
+        "timestamp": 111364,
+        "id": "00000000-0000-0000-0000-0000000000a2",
+        "type": "event",
+        "name": "readingEvent"
+      },
+      "body": {
+        "aqi": 20,
+        "vape": 0.0,
+        "tvoc": 1.0,
+        "pm1p0": 4.19,
+        "pm2p5": 4.8,
+        "pm4p0": 5.09,
+        "pm10p0": 5.3,
+        "humidity": 43.09,
+        "temperature": 17.82,
+        "voc": 26,
+        "nox": 1,
+        "co2": 646
+      }
+    },
+    {
+      "head": {
+        "timestamp": 126364,
+        "id": "00000000-0000-0000-0000-0000000000a3",
+        "type": "event",
+        "name": "readingEvent"
+      },
+      "body": {
+        "aqi": 20,
+        "vape": 0.0,
+        "tvoc": 1.0,
+        "pm1p0": 4.19,
+        "pm2p5": 4.8,
+        "pm4p0": 5.09,
+        "pm10p0": 5.3,
+        "humidity": 43.18,
+        "temperature": 17.8,
+        "voc": 31,
+        "nox": 1,
+        "co2": 643
+      }
+    }
+  ]
+}
