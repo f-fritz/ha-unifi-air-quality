@@ -23,6 +23,10 @@ CONNECTION_DIRECT = "direct"
 CONF_ADOPTED = "adopted"
 CONF_CONSOLE_HOST = "console_host"
 CONF_FIRMWARE_VERSION = "firmware_version"
+# False when the address was typed in rather than the suggested one, for
+# example the Docker host's IP. Such an address is kept as it is instead of
+# following Home Assistant's own address. Entries without it follow.
+CONF_FOLLOW_SOURCE_IP = "follow_source_ip"
 CONF_RING_LED_BRIGHTNESS = "ring_led_brightness"
 CONF_TOKEN = "token"
 

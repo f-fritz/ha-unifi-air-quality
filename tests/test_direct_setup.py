@@ -41,6 +41,7 @@ from custom_components.unifi_air_quality.const import (
     CONF_CONNECTION_TYPE,
     CONF_CONSOLE_HOST,
     CONF_FIRMWARE_VERSION,
+    CONF_FOLLOW_SOURCE_IP,
     CONF_RING_LED_BRIGHTNESS,
     CONF_TOKEN,
     CONNECTION_CHECK_INTERVAL,
@@ -200,9 +201,22 @@ async def test_direct_flow(hass: HomeAssistant) -> None:
         CONF_CONNECTION_TYPE: CONNECTION_DIRECT,
         CONF_MAC: MAC,
         CONF_CONSOLE_HOST: HA_HOST,
+        CONF_FOLLOW_SOURCE_IP: True,
         CONF_FIRMWARE_VERSION: "1.0.12",
         CONF_ADOPTED: False,
     }
+
+
+@pytest.mark.usefixtures("mock_setup_entry", "mock_sensor_api")
+async def test_direct_flow_typed_address(hass: HomeAssistant) -> None:
+    """An address other than the suggested one is not followed later."""
+    result = await _direct_flow(hass, {CONF_HOST: SENSOR_HOST})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_CONSOLE_HOST: "192.168.1.5"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_CONSOLE_HOST] == "192.168.1.5"
+    assert result["data"][CONF_FOLLOW_SOURCE_IP] is False
 
 
 @pytest.mark.usefixtures("mock_setup_entry")
@@ -532,6 +546,45 @@ async def test_readopt_when_home_assistant_ip_changed(
     assert direct_entry.data[CONF_CONSOLE_HOST] == "192.168.1.14"
 
     await hass.config_entries.async_unload(direct_entry.entry_id)
+
+
+@pytest.mark.usefixtures("socket_enabled", "free_port")
+async def test_typed_address_is_kept(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """A typed-in address, such as a Docker host's, is never replaced."""
+    aioclient_mock.post(INFO_URL, json=INFO)
+    aioclient_mock.post(ADOPT_URL, json={})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="UP Air Quality EEFF",
+        data={**DIRECT_DATA, CONF_FOLLOW_SOURCE_IP: False},
+        unique_id="aa:bb:cc:dd:ee:ff",
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+
+    with patch(SOURCE_IP, return_value="172.17.0.2"):
+        await _check(hass, freezer, NOT_CONNECTED_GRACE_PERIOD)
+        await _check(hass, freezer, CONNECTION_CHECK_INTERVAL)
+    assert _adopt_calls(aioclient_mock) == []
+    assert entry.data[CONF_CONSOLE_HOST] == HA_HOST
+    assert issue_registry.async_get_issue(DOMAIN, f"not_connected_{entry.entry_id}")
+
+    # Adopting again uses the typed-in address too.
+    with patch(SOURCE_IP, return_value="172.17.0.2"):
+        await hass.services.async_call(
+            "button", "press", {ATTR_ENTITY_ID: READOPT}, blocking=True
+        )
+    calls = _adopt_calls(aioclient_mock)
+    assert len(calls) == 1
+    assert calls[0][2]["hosts"] == [f"{HA_HOST}:7442"]
+    assert entry.data[CONF_CONSOLE_HOST] == HA_HOST
+
+    await hass.config_entries.async_unload(entry.entry_id)
 
 
 @pytest.mark.usefixtures("socket_enabled", "free_port")

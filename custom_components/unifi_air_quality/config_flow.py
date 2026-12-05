@@ -26,6 +26,7 @@ from .const import (
     CONF_CONNECTION_TYPE,
     CONF_CONSOLE_HOST,
     CONF_FIRMWARE_VERSION,
+    CONF_FOLLOW_SOURCE_IP,
     CONF_TOKEN,
     CONNECTION_DIRECT,
     DEFAULT_VERIFY_SSL,
@@ -67,6 +68,7 @@ class UnifiAirQualityConfigFlow(ConfigFlow, domain=DOMAIN):
         """Initialize the flow."""
         self._direct_data: dict[str, Any] = {}
         self._direct_info: SensorInfo | None = None
+        self._suggested_console_host: str | None = None
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -154,6 +156,8 @@ class UnifiAirQualityConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_CONNECTION_TYPE: CONNECTION_DIRECT,
                     CONF_MAC: info.mac,
                     CONF_CONSOLE_HOST: user_input[CONF_CONSOLE_HOST],
+                    CONF_FOLLOW_SOURCE_IP: user_input[CONF_CONSOLE_HOST]
+                    == self._suggested_console_host,
                     CONF_TOKEN: str(uuid.uuid4()),
                     CONF_FIRMWARE_VERSION: info.firmware_version,
                     CONF_ADOPTED: False,
@@ -164,6 +168,7 @@ class UnifiAirQualityConfigFlow(ConfigFlow, domain=DOMAIN):
             source_ip = await network.async_get_source_ip(self.hass, target_ip=host)
         except Exception:  # noqa: BLE001 - only a suggestion
             source_ip = None
+        self._suggested_console_host = source_ip
         return self.async_show_form(
             step_id="direct_confirm",
             data_schema=self.add_suggested_values_to_schema(

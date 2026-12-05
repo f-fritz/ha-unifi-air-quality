@@ -52,7 +52,7 @@
           "console_host": "Home Assistant address"
         },
         "data_description": {
-          "console_host": "IP address of Home Assistant that the sensor can reach. Port 7442 must be open to it."
+          "console_host": "IP address of Home Assistant that the sensor can reach. Port 7442 must be open to it. If you change the suggested address, for example to the Docker host's IP, it is kept as entered and not updated when Home Assistant's address changes."
         }
       },
       "reauth_confirm": {
