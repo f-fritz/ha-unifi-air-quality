@@ -24,6 +24,7 @@ from .const import (
     CONF_ADOPTED,
     CONF_CONSOLE_HOST,
     CONF_FIRMWARE_VERSION,
+    CONF_FOLLOW_SOURCE_IP,
     CONF_RING_LED_BRIGHTNESS,
     CONF_TOKEN,
     CONNECTION_CHECK_INTERVAL,
@@ -261,6 +262,8 @@ class DirectCoordinator(DataUpdateCoordinator[dict[str, AirQualitySensor]]):
     async def _async_console_host_changed(self) -> bool:
         """Store and report a new Home Assistant address towards the sensor."""
         data = self.config_entry.data
+        if not data.get(CONF_FOLLOW_SOURCE_IP, True):
+            return False
         try:
             source_ip = await network.async_get_source_ip(
                 self.hass, target_ip=str(data[CONF_HOST])

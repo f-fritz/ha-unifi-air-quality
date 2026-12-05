@@ -109,6 +109,10 @@ OS and installs with host networking need nothing else. In Docker without host
 networking, publish the port (`-p 7442:7442`) and enter the Docker host's IP
 as the Home Assistant address during setup.
 
+Home Assistant gives the sensor its new address when its own address changes,
+but only if you kept the suggested address during setup. An address you typed
+in, such as the Docker host's IP, is kept as entered.
+
 **Security:** the sensor keeps the default login `ubnt`/`ubnt` after adoption,
 and the listener accepts any client that claims a configured sensor's MAC.
 Keep the sensors on a trusted network or VLAN.
